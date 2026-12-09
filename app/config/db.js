@@ -1,13 +1,33 @@
-
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
+const SERVER_SELECTION_TIMEOUT_MS = 8000;
+
+// Cached per function instance so warm invocations reuse the open connection.
+let connectionPromise = null;
+
+const connectDB = () => {
   if (!process.env.MONGO_URI) {
-    throw new Error('MONGO_URI must be configured');
+    return Promise.reject(new Error('MONGO_URI must be configured'));
   }
 
-  await mongoose.connect(process.env.MONGO_URI);
-  console.log('MongoDB connected');
+  if (mongoose.connection.readyState === 1) {
+    return Promise.resolve(mongoose.connection);
+  }
+
+  if (!connectionPromise) {
+    connectionPromise = mongoose
+      .connect(process.env.MONGO_URI, { serverSelectionTimeoutMS: SERVER_SELECTION_TIMEOUT_MS })
+      .then((instance) => {
+        console.log('MongoDB connected');
+        return instance.connection;
+      })
+      .catch((error) => {
+        connectionPromise = null;
+        throw error;
+      });
+  }
+
+  return connectionPromise;
 };
 
 module.exports = connectDB;
