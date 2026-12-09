@@ -1,2 +1,18 @@
+<<<<<<< HEAD
 .env
 node_modules/
+=======
+# Runtime secrets
+.env
+.env.*
+!.env.example
+
+# Dependencies and build output
+node_modules/
+.next/
+out/
+
+# OS/editor files
+.DS_Store
+*.log
+>>>>>>> origin/main
